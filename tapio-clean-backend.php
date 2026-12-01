@@ -3,7 +3,7 @@
  * Plugin Name: Tapio Clean Backend
  * Plugin URI:  https://github.com/Tapiokansleri/tapio-clean-backend
  * Description: Arrange, rename and hide admin sidebar items, keep less used menus under a More link, and read admin notices in an admin bar Notifications panel.
- * Version:     1.4.0
+ * Version:     1.4.1
  * Update URI:  https://github.com/Tapiokansleri/tapio-clean-backend
  * Author:      Tapio Kauranen
  * Author URI:  https://tapiokauranen.com
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'TAPIO_CLEAN_BACKEND_VERSION', '1.4.0' );
+define( 'TAPIO_CLEAN_BACKEND_VERSION', '1.4.1' );
 define( 'TAPIO_CLEAN_BACKEND_FILE', __FILE__ );
 define( 'TAPIO_CLEAN_BACKEND_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TAPIO_CLEAN_BACKEND_URL', plugin_dir_url( __FILE__ ) );

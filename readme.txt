@@ -4,7 +4,7 @@ Tags: admin, admin menu, admin menu editor, admin notices, admin bar
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -105,6 +105,9 @@ One option, `tapio_clean_backend_settings`. Whether you left **More** open is st
 Your admin returns to its default appearance immediately.
 
 == Changelog ==
+
+= 1.4.1 =
+* Fix: with a menu plugin such as Admin Menu Editor, the saved order, the added separators and the More link did not show in the sidebar. The saved layout now applies to that plugin's menu too.
 
 = 1.4.0 =
 * Updates come straight from the plugin's GitHub releases: new versions show on the Plugins and Updates screens like any other update.
