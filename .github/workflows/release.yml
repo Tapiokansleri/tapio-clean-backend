@@ -1,0 +1,37 @@
+name: Release
+
+# Push a version tag (for example v1.4.1). This builds tapio-clean-backend.zip and publishes
+# it as a GitHub release; sites with the plugin then see it as an ordinary plugin update.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The tag must match the plugin version
+        run: |
+          version=$(sed -n 's/^ \* Version:[[:space:]]*//p' tapio-clean-backend.php | tr -d '\r')
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+
+      - name: Lint PHP
+        run: find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
+
+      - name: Build the plugin zip
+        run: |
+          mkdir -p /tmp/dist/tapio-clean-backend
+          rsync -a --exclude-from=.distignore ./ /tmp/dist/tapio-clean-backend/
+          cd /tmp/dist && zip -qr tapio-clean-backend.zip tapio-clean-backend
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v v="= ${GITHUB_REF_NAME#v} =" '{ sub(/\r$/, "") } $0 == v { f = 1; next } f && /^= / { exit } f' readme.txt > /tmp/notes.md
+          gh release create "$GITHUB_REF_NAME" /tmp/dist/tapio-clean-backend.zip --title "${GITHUB_REF_NAME#v}" --notes-file /tmp/notes.md

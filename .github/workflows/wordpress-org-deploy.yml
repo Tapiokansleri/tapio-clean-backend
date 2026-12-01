@@ -2,9 +2,10 @@ name: Deploy to WordPress.org
 
 # WordPress.org does not pull from GitHub. This workflow pushes a published
 # GitHub release into plugin SVN so sites receive the update from wordpress.org.
+# Updates now come from GitHub releases (see release.yml and includes/class-github-updater.php).
+# This only runs by hand, if the plugin is ever published on WordPress.org.
 on:
-  release:
-    types: [released]
+  workflow_dispatch:
 
 permissions:
   contents: write
