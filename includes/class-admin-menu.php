@@ -146,8 +146,18 @@ class Admin_Menu {
 		$settings = Settings::get();
 
 		foreach ( Menu_Layout::custom_separators( $settings['menu'] ) as $index => $slug ) {
-			$menu[ '999998.tapio' . $index ] = array( '', 'read', $slug, '', 'wp-menu-separator tapio-custom-separator' );
+			$menu[ '999998.tapio' . $index ] = self::custom_separator_entry( $slug );
 		}
+	}
+
+	/**
+	 * Menu entry of a separator the user added.
+	 *
+	 * @param string $slug Separator slug.
+	 * @return array
+	 */
+	private static function custom_separator_entry( $slug ) {
+		return array( '', 'read', $slug, '', 'wp-menu-separator tapio-custom-separator' );
 	}
 
 	/**
@@ -162,11 +172,28 @@ class Admin_Menu {
 			return;
 		}
 
-		$settings = Settings::get();
-		$label    = '' !== $settings['menu']['more_label'] ? $settings['menu']['more_label'] : __( 'More', 'tapio-clean-backend' );
+		$menu['999999.tapio'] = self::more_link_entry();
+	}
 
-		$menu['999999.tapio'] = array(
-			esc_html( $label ),
+	/**
+	 * The name of the More link.
+	 *
+	 * @return string
+	 */
+	private static function more_label() {
+		$settings = Settings::get();
+
+		return '' !== $settings['menu']['more_label'] ? $settings['menu']['more_label'] : __( 'More', 'tapio-clean-backend' );
+	}
+
+	/**
+	 * Menu entry of the More link.
+	 *
+	 * @return array
+	 */
+	private static function more_link_entry() {
+		return array(
+			esc_html( self::more_label() ),
 			'read',
 			self::TOGGLE_SLUG,
 			'',
@@ -174,6 +201,81 @@ class Admin_Menu {
 			self::TOGGLE_ID,
 			'dashicons-plus-alt2',
 		);
+	}
+
+	/**
+	 * Puts a menu in the saved order, with the More link between the two sections.
+	 *
+	 * WordPress sorts its own menu with the menu_order filter. A menu plugin such as
+	 * Admin Menu Editor prints its own copy instead, in its own order and without
+	 * entries added after it read the menu, and only runs that copy through the
+	 * add_menu_classes filter. Arranging there puts every copy in the saved order;
+	 * the menu WordPress already sorted stays as it is.
+	 *
+	 * @param array $menu Top-level menu.
+	 * @return array
+	 */
+	private function arrange( array $menu ) {
+		$settings = Settings::get();
+		$entries  = array(); // Slug => entries (a menu can appear twice).
+		$toggle   = null;
+
+		foreach ( $menu as $item ) {
+			if ( ! is_array( $item ) || ! isset( $item[2] ) ) {
+				continue;
+			}
+			if ( self::TOGGLE_SLUG === (string) $item[2] ) {
+				$toggle = $item;
+				continue;
+			}
+			$entries[ (string) $item[2] ][] = $item;
+		}
+
+		$items = self::items_from( $menu );
+
+		// Separators the user added, if this copy of the menu does not have them yet.
+		foreach ( Menu_Layout::custom_separators( $settings['menu'] ) as $slug ) {
+			if ( ! isset( $entries[ $slug ] ) ) {
+				$entries[ $slug ][] = self::custom_separator_entry( $slug );
+				$items[]            = array(
+					'slug'      => $slug,
+					'separator' => true,
+				);
+			}
+		}
+
+		$this->layout = $this->resolve( $items );
+		$arranged     = array();
+
+		foreach ( array( 'main', 'more' ) as $section ) {
+			if ( 'more' === $section && $this->with_more ) {
+				$arranged[] = null !== $toggle ? $toggle : self::more_link_entry();
+			}
+			foreach ( $this->layout[ $section ] as $slug ) {
+				while ( ! empty( $entries[ (string) $slug ] ) ) {
+					$arranged[] = array_shift( $entries[ (string) $slug ] );
+				}
+			}
+		}
+
+		// Nothing is ever dropped: anything the layout did not place goes last.
+		foreach ( $entries as $left ) {
+			foreach ( $left as $item ) {
+				$arranged[] = $item;
+			}
+		}
+
+		// WordPress drops doubled separators before this filter; moving can create new ones.
+		$result = array();
+		foreach ( $arranged as $item ) {
+			$last = end( $result );
+			if ( $last && self::is_separator_item( $item ) && self::is_separator_item( $last ) ) {
+				continue;
+			}
+			$result[] = $item;
+		}
+
+		return $result;
 	}
 
 	/**
@@ -235,7 +337,9 @@ class Admin_Menu {
 
 		$settings = Settings::get();
 
-		if ( null === $this->layout ) {
+		if ( $this->with_more || Menu_Layout::is_saved( $settings['menu'] ) ) {
+			$menu = $this->arrange( $menu );
+		} elseif ( null === $this->layout ) {
 			$this->layout = $this->resolve( self::items_from( $menu ) );
 		}
 
@@ -512,8 +616,6 @@ class Admin_Menu {
 			false
 		);
 
-		$settings = Settings::get();
-
 		wp_localize_script(
 			'tapio-clean-backend-more',
 			'tapioCleanBackendMoreConfig',
@@ -522,7 +624,7 @@ class Admin_Menu {
 				'toggleId'   => self::TOGGLE_ID,
 				'storageKey' => 'tapioCleanBackendMoreOpen',
 				// For the script to put the link back if another menu plugin drops it.
-				'label'      => '' !== $settings['menu']['more_label'] ? $settings['menu']['more_label'] : __( 'More', 'tapio-clean-backend' ),
+				'label'      => self::more_label(),
 			)
 		);
 	}
